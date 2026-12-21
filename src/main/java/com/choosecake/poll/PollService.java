@@ -1,0 +1,103 @@
+package com.choosecake.poll;
+
+import com.choosecake.common.BusinessException;
+import com.choosecake.common.ErrorCode;
+import com.choosecake.poll.dto.CreatePollRequest;
+import com.choosecake.poll.dto.PollOptionResultResponse;
+import com.choosecake.poll.dto.PollResultResponse;
+import java.security.SecureRandom;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class PollService {
+
+    private static final int CODE_LENGTH = 6;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final PollRepository pollRepository;
+    private final VoteRepository voteRepository;
+
+    public PollService(PollRepository pollRepository, VoteRepository voteRepository) {
+        this.pollRepository = pollRepository;
+        this.voteRepository = voteRepository;
+    }
+
+    @Transactional
+    public Poll createPoll(CreatePollRequest request) {
+        Poll poll = new Poll(generateUniqueCode(), request.title());
+        List<String> options = request.options();
+        for (int i = 0; i < options.size(); i++) {
+            poll.addOption(options.get(i), i);
+        }
+        return pollRepository.save(poll);
+    }
+
+    public Poll getPollByCode(String code) {
+        return pollRepository
+                .findByCode(code)
+                .orElseThrow(() -> new BusinessException(ErrorCode.POLL_NOT_FOUND));
+    }
+
+    @Transactional
+    public void vote(String code, Long optionId, String voterToken) {
+        if (voterToken == null || voterToken.isBlank()) {
+            throw new BusinessException(ErrorCode.VOTER_TOKEN_REQUIRED);
+        }
+
+        Poll poll = getPollByCode(code);
+
+        if (voteRepository.existsByPollAndVoterToken(poll, voterToken)) {
+            throw new BusinessException(ErrorCode.ALREADY_VOTED);
+        }
+
+        PollOption option =
+                poll.getOptions().stream()
+                        .filter(o -> o.getId().equals(optionId))
+                        .findFirst()
+                        .orElseThrow(() -> new BusinessException(ErrorCode.OPTION_NOT_IN_POLL));
+
+        voteRepository.save(new Vote(poll, option, voterToken));
+    }
+
+    public PollResultResponse getResults(String code) {
+        Poll poll = getPollByCode(code);
+        List<Vote> votes = voteRepository.findByPoll(poll);
+
+        Map<Long, Long> voteCountByOptionId =
+                votes.stream()
+                        .collect(
+                                java.util.stream.Collectors.groupingBy(
+                                        v -> v.getOption().getId(),
+                                        java.util.stream.Collectors.counting()));
+
+        List<PollOptionResultResponse> options =
+                poll.getOptions().stream()
+                        .map(option ->
+                                new PollOptionResultResponse(
+                                        option.getId(),
+                                        option.getContent(),
+                                        voteCountByOptionId.getOrDefault(option.getId(), 0L)))
+                        .toList();
+
+        return new PollResultResponse(poll.getCode(), poll.getTitle(), votes.size(), options);
+    }
+
+    private String generateUniqueCode() {
+        String code;
+        do {
+            code = generateCode();
+        } while (pollRepository.existsByCode(code));
+        return code;
+    }
+
+    private String generateCode() {
+        StringBuilder sb = new StringBuilder(CODE_LENGTH);
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            sb.append(RANDOM.nextInt(10));
+        }
+        return sb.toString();
+    }
+}
