@@ -7,6 +7,7 @@ allowed-tools: Read Grep Bash(git status *) Bash(git diff *) Bash(git log *)
 ---
 
 합쳐질 브랜치는 "$ARGUMENTS"다.
+합쳐질 브랜치가 release고, 현재 브랜치가 dev라면 코드리뷰는 진행하지 않고, 변경 사항만 요약으로 남긴 후 PR을 생성하고 마무리한다.
 
 1. 커밋되지 않은 변경이 있으면 멈추고 확인을 요청한다.
 2. 현재 브랜치가 합쳐질 브랜치라면 새 브랜치를 만든다.
