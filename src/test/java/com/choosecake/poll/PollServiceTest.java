@@ -22,7 +22,8 @@ class PollServiceTest {
     void 투표를_생성하면_6자리_코드와_선택지가_생성된다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식", "양식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식", "양식"), null),
+                        "creator-1");
 
         assertThat(poll.getCode()).hasSize(6);
         assertThat(poll.getOptions()).hasSize(3);
@@ -32,7 +33,7 @@ class PollServiceTest {
     void 투표에_참여하면_결과에_반영된다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
         Long optionId = poll.getOptions().get(0).getId();
 
         pollService.vote(poll.getCode(), optionId, "voter-1");
@@ -46,7 +47,7 @@ class PollServiceTest {
     void 같은_투표자_토큰으로_중복_투표하면_예외가_발생한다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
         Long optionId = poll.getOptions().get(0).getId();
         pollService.vote(poll.getCode(), optionId, "voter-1");
 
@@ -68,7 +69,7 @@ class PollServiceTest {
     void 생성자가_마감한_투표에_투표하면_예외가_발생한다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
         Long optionId = poll.getOptions().get(0).getId();
 
         pollService.close(poll.getCode(), poll.getAdminToken());
@@ -83,7 +84,7 @@ class PollServiceTest {
     void 잘못된_관리자_토큰으로_마감하면_예외가_발생한다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
 
         assertThatThrownBy(() -> pollService.close(poll.getCode(), "wrong-token"))
                 .isInstanceOf(BusinessException.class)
@@ -95,12 +96,76 @@ class PollServiceTest {
     void 이미_마감된_투표를_다시_마감하면_예외가_발생한다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
         pollService.close(poll.getCode(), poll.getAdminToken());
 
         assertThatThrownBy(() -> pollService.close(poll.getCode(), poll.getAdminToken()))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.POLL_ALREADY_CLOSED);
+    }
+
+    @Test
+    void 이미_투표를_만든_토큰으로_또_생성하면_예외가_발생한다() {
+        pollService.createPoll(
+                new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        assertThatThrownBy(() ->
+                        pollService.createPoll(
+                                new CreatePollRequest("저녁 뭐 먹지?", List.of("한식", "중식"), null),
+                                "creator-1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ALREADY_HAS_ACTIVE_POLL);
+    }
+
+    @Test
+    void 투표를_삭제하면_같은_토큰으로_다시_생성할_수_있다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        pollService.delete(poll.getCode(), poll.getAdminToken());
+
+        Poll newPoll =
+                pollService.createPoll(
+                        new CreatePollRequest("저녁 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        assertThat(newPoll.getCode()).isNotNull();
+        assertThatThrownBy(() -> pollService.getPollByCode(poll.getCode()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.POLL_NOT_FOUND);
+    }
+
+    @Test
+    void 잘못된_토큰으로_삭제하면_예외가_발생한다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        assertThatThrownBy(() -> pollService.delete(poll.getCode(), "wrong-token"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_ADMIN_TOKEN);
+    }
+
+    @Test
+    void 생성자_토큰으로_내_투표를_조회할_수_있다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        List<Poll> myPolls = pollService.getPollsByCreatorToken("creator-1");
+
+        assertThat(myPolls).hasSize(1);
+        assertThat(myPolls.get(0).getCode()).isEqualTo(poll.getCode());
+    }
+
+    @Test
+    void 투표가_없는_토큰으로_조회하면_빈_목록이_반환된다() {
+        List<Poll> myPolls = pollService.getPollsByCreatorToken("no-poll-token");
+
+        assertThat(myPolls).isEmpty();
     }
 }
