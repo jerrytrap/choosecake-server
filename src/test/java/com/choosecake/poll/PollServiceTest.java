@@ -16,14 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Transactional
 class PollServiceTest {
-
     @Autowired private PollService pollService;
 
     @Test
     void 투표를_생성하면_6자리_코드와_선택지가_생성된다() {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식", "양식")));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식", "양식"), null));
 
         assertThat(poll.getCode()).hasSize(6);
         assertThat(poll.getOptions()).hasSize(3);
@@ -31,7 +30,9 @@ class PollServiceTest {
 
     @Test
     void 투표에_참여하면_결과에_반영된다() {
-        Poll poll = pollService.createPoll(new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식")));
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
         Long optionId = poll.getOptions().get(0).getId();
 
         pollService.vote(poll.getCode(), optionId, "voter-1");
@@ -43,7 +44,9 @@ class PollServiceTest {
 
     @Test
     void 같은_투표자_토큰으로_중복_투표하면_예외가_발생한다() {
-        Poll poll = pollService.createPoll(new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식")));
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
         Long optionId = poll.getOptions().get(0).getId();
         pollService.vote(poll.getCode(), optionId, "voter-1");
 
@@ -59,5 +62,45 @@ class PollServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.POLL_NOT_FOUND);
+    }
+
+    @Test
+    void 생성자가_마감한_투표에_투표하면_예외가_발생한다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+        Long optionId = poll.getOptions().get(0).getId();
+
+        pollService.close(poll.getCode(), poll.getAdminToken());
+
+        assertThatThrownBy(() -> pollService.vote(poll.getCode(), optionId, "voter-1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.POLL_ALREADY_CLOSED);
+    }
+
+    @Test
+    void 잘못된_관리자_토큰으로_마감하면_예외가_발생한다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+
+        assertThatThrownBy(() -> pollService.close(poll.getCode(), "wrong-token"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_ADMIN_TOKEN);
+    }
+
+    @Test
+    void 이미_마감된_투표를_다시_마감하면_예외가_발생한다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+        pollService.close(poll.getCode(), poll.getAdminToken());
+
+        assertThatThrownBy(() -> pollService.close(poll.getCode(), poll.getAdminToken()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.POLL_ALREADY_CLOSED);
     }
 }

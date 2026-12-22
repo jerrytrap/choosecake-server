@@ -11,10 +11,14 @@ import jakarta.persistence.OrderBy;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Poll {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,11 +36,20 @@ public class Poll {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    protected Poll() {}
+    @Column(nullable = false)
+    private String adminToken;
 
-    public Poll(String code, String title) {
+    private LocalDateTime closeAt;
+
+    @Getter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private boolean closed;
+
+    public Poll(String code, String title, String adminToken, LocalDateTime closeAt) {
         this.code = code;
         this.title = title;
+        this.adminToken = adminToken;
+        this.closeAt = closeAt;
         this.createdAt = LocalDateTime.now();
     }
 
@@ -44,23 +57,11 @@ public class Poll {
         options.add(new PollOption(this, content, sortOrder));
     }
 
-    public Long getId() {
-        return id;
+    public boolean isClosed() {
+        return closed || (closeAt != null && closeAt.isBefore(LocalDateTime.now()));
     }
 
-    public String getCode() {
-        return code;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public List<PollOption> getOptions() {
-        return options;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
+    public void close() {
+        this.closed = true;
     }
 }
