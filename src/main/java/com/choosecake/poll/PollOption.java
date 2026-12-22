@@ -7,10 +7,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PollOption {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -25,27 +29,9 @@ public class PollOption {
     @Column(nullable = false)
     private int sortOrder;
 
-    protected PollOption() {}
-
     public PollOption(Poll poll, String content, int sortOrder) {
         this.poll = poll;
         this.content = content;
         this.sortOrder = sortOrder;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public Poll getPoll() {
-        return poll;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public int getSortOrder() {
-        return sortOrder;
     }
 }

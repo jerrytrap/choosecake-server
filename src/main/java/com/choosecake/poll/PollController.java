@@ -5,6 +5,7 @@ import com.choosecake.poll.dto.PollResponse;
 import com.choosecake.poll.dto.PollResultResponse;
 import com.choosecake.poll.dto.VoteRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,13 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/polls")
+@RequiredArgsConstructor
 public class PollController {
-
     private final PollService pollService;
-
-    public PollController(PollService pollService) {
-        this.pollService = pollService;
-    }
 
     @PostMapping
     public ResponseEntity<PollResponse> createPoll(@Valid @RequestBody CreatePollRequest request) {

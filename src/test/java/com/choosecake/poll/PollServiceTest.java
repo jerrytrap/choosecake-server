@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Transactional
 class PollServiceTest {
-
     @Autowired private PollService pollService;
 
     @Test

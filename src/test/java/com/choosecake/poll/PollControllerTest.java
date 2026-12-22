@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @Transactional
 class PollControllerTest {
-
     @Autowired private MockMvc mockMvc;
     @Autowired private PollService pollService;
     @Autowired private ObjectMapper objectMapper;

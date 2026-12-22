@@ -10,11 +10,15 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"poll_id", "voter_token"}))
 public class Vote {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -33,32 +37,10 @@ public class Vote {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    protected Vote() {}
-
     public Vote(Poll poll, PollOption option, String voterToken) {
         this.poll = poll;
         this.option = option;
         this.voterToken = voterToken;
         this.createdAt = LocalDateTime.now();
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public Poll getPoll() {
-        return poll;
-    }
-
-    public PollOption getOption() {
-        return option;
-    }
-
-    public String getVoterToken() {
-        return voterToken;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
     }
 }

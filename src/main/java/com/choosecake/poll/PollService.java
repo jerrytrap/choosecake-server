@@ -1,5 +1,7 @@
 package com.choosecake.poll;
 
+import static java.util.stream.Collectors.*;
+
 import com.choosecake.common.BusinessException;
 import com.choosecake.common.ErrorCode;
 import com.choosecake.poll.dto.CreatePollRequest;
@@ -8,30 +10,28 @@ import com.choosecake.poll.dto.PollResultResponse;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class PollService {
-
     private static final int CODE_LENGTH = 6;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PollRepository pollRepository;
     private final VoteRepository voteRepository;
 
-    public PollService(PollRepository pollRepository, VoteRepository voteRepository) {
-        this.pollRepository = pollRepository;
-        this.voteRepository = voteRepository;
-    }
-
     @Transactional
     public Poll createPoll(CreatePollRequest request) {
         Poll poll = new Poll(generateUniqueCode(), request.title());
         List<String> options = request.options();
+
         for (int i = 0; i < options.size(); i++) {
             poll.addOption(options.get(i), i);
         }
+
         return pollRepository.save(poll);
     }
 
@@ -67,11 +67,7 @@ public class PollService {
         List<Vote> votes = voteRepository.findByPoll(poll);
 
         Map<Long, Long> voteCountByOptionId =
-                votes.stream()
-                        .collect(
-                                java.util.stream.Collectors.groupingBy(
-                                        v -> v.getOption().getId(),
-                                        java.util.stream.Collectors.counting()));
+                votes.stream().collect(groupingBy(v -> v.getOption().getId(), counting()));
 
         List<PollOptionResultResponse> options =
                 poll.getOptions().stream()
@@ -87,17 +83,21 @@ public class PollService {
 
     private String generateUniqueCode() {
         String code;
+
         do {
             code = generateCode();
         } while (pollRepository.existsByCode(code));
+
         return code;
     }
 
     private String generateCode() {
         StringBuilder sb = new StringBuilder(CODE_LENGTH);
+
         for (int i = 0; i < CODE_LENGTH; i++) {
             sb.append(RANDOM.nextInt(10));
         }
+
         return sb.toString();
     }
 }
