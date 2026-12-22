@@ -95,7 +95,6 @@ public class PollService {
             throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
         }
 
-        voteRepository.deleteByPoll(poll);
         pollRepository.delete(poll);
     }
 

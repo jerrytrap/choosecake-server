@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 class PollServiceTest {
     @Autowired private PollService pollService;
     @Autowired private PollRepository pollRepository;
+    @Autowired private VoteRepository voteRepository;
 
     @Test
     void 투표를_생성하면_6자리_코드와_선택지가_생성된다() {
@@ -138,6 +139,20 @@ class PollServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.POLL_NOT_FOUND);
+    }
+
+    @Test
+    void 투표를_삭제하면_달려있던_투표기록도_같이_삭제된다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+        Long optionId = poll.getOptions().get(0).getId();
+        pollService.vote(poll.getCode(), optionId, "voter-1");
+
+        pollService.delete(poll.getCode(), poll.getAdminToken());
+        pollRepository.flush();
+
+        assertThat(voteRepository.findAll()).isEmpty();
     }
 
     @Test
