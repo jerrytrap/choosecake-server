@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +38,11 @@ public class PollService {
             poll.addOption(options.get(i), i);
         }
 
-        return pollRepository.save(poll);
+        try {
+            return pollRepository.save(poll);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.ALREADY_HAS_ACTIVE_POLL);
+        }
     }
 
     public Poll getPollByCode(String code) {
@@ -90,7 +95,7 @@ public class PollService {
             throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
         }
 
-        voteRepository.deleteAll(voteRepository.findByPoll(poll));
+        voteRepository.deleteByPoll(poll);
         pollRepository.delete(poll);
     }
 

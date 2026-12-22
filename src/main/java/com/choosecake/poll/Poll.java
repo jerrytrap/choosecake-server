@@ -36,7 +36,7 @@ public class Poll {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String adminToken;
 
     private LocalDateTime closeAt;

@@ -11,12 +11,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @Transactional
 class PollServiceTest {
     @Autowired private PollService pollService;
+    @Autowired private PollRepository pollRepository;
 
     @Test
     void 투표를_생성하면_6자리_코드와_선택지가_생성된다() {
@@ -167,5 +169,16 @@ class PollServiceTest {
         List<Poll> myPolls = pollService.getPollsByCreatorToken("no-poll-token");
 
         assertThat(myPolls).isEmpty();
+    }
+
+    @Test
+    void 관리자_토큰은_DB_레벨에서도_유일해야_한다() {
+        Poll first = new Poll("111111", "첫 투표", "same-token", null);
+        pollRepository.saveAndFlush(first);
+
+        Poll second = new Poll("222222", "둘째 투표", "same-token", null);
+
+        assertThatThrownBy(() -> pollRepository.saveAndFlush(second))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }
