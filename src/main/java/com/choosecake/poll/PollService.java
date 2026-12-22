@@ -10,8 +10,8 @@ import com.choosecake.poll.dto.PollResultResponse;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,20 +25,24 @@ public class PollService {
     private final VoteRepository voteRepository;
 
     @Transactional
-    public Poll createPoll(CreatePollRequest request) {
+    public Poll createPoll(CreatePollRequest request, String creatorToken) {
+        if (pollRepository.existsByAdminToken(creatorToken)) {
+            throw new BusinessException(ErrorCode.ALREADY_HAS_ACTIVE_POLL);
+        }
+
         Poll poll =
-                new Poll(
-                        generateUniqueCode(),
-                        request.title(),
-                        UUID.randomUUID().toString(),
-                        request.closeAt());
+                new Poll(generateUniqueCode(), request.title(), creatorToken, request.closeAt());
         List<String> options = request.options();
 
         for (int i = 0; i < options.size(); i++) {
             poll.addOption(options.get(i), i);
         }
 
-        return pollRepository.save(poll);
+        try {
+            return pollRepository.save(poll);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.ALREADY_HAS_ACTIVE_POLL);
+        }
     }
 
     public Poll getPollByCode(String code) {
@@ -49,10 +53,6 @@ public class PollService {
 
     @Transactional
     public void vote(String code, Long optionId, String voterToken) {
-        if (voterToken == null || voterToken.isBlank()) {
-            throw new BusinessException(ErrorCode.VOTER_TOKEN_REQUIRED);
-        }
-
         Poll poll = getPollByCode(code);
 
         if (poll.isClosed()) {
@@ -85,6 +85,21 @@ public class PollService {
         }
 
         poll.close();
+    }
+
+    @Transactional
+    public void delete(String code, String creatorToken) {
+        Poll poll = getPollByCode(code);
+
+        if (!poll.getAdminToken().equals(creatorToken)) {
+            throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
+        }
+
+        pollRepository.delete(poll);
+    }
+
+    public List<Poll> getPollsByCreatorToken(String creatorToken) {
+        return pollRepository.findByAdminToken(creatorToken).map(List::of).orElseGet(List::of);
     }
 
     public PollResultResponse getResults(String code) {

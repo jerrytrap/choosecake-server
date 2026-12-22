@@ -1,6 +1,8 @@
 package com.choosecake.poll;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -8,12 +10,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.choosecake.poll.dto.CreatePollRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -48,7 +52,6 @@ class PollControllerTest {
 
         mockMvc.perform(
                         post("/api/polls/" + code + "/votes")
-                                .header("X-Voter-Token", "voter-1")
                                 .contentType("application/json")
                                 .content("{\"optionId\": " + optionId + "}"))
                 .andExpect(status().isNoContent());
@@ -59,17 +62,21 @@ class PollControllerTest {
     }
 
     @Test
-    void 투표자_토큰_없이_투표하면_400_에러가_발생한다() throws Exception {
+    void 투표자_쿠키가_없어도_투표가_처리되고_쿠키가_발급된다() throws Exception {
         Poll poll =
                 pollService.createPoll(
-                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null));
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
         Long optionId = poll.getOptions().get(0).getId();
 
-        mockMvc.perform(
-                        post("/api/polls/" + poll.getCode() + "/votes")
-                                .contentType("application/json")
-                                .content("{\"optionId\": " + optionId + "}"))
-                .andExpect(status().isBadRequest());
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/polls/" + poll.getCode() + "/votes")
+                                        .contentType("application/json")
+                                        .content("{\"optionId\": " + optionId + "}"))
+                        .andExpect(status().isNoContent())
+                        .andReturn();
+
+        assertThat(result.getResponse().getCookie("voter_token")).isNotNull();
     }
 
     @Test
@@ -77,29 +84,111 @@ class PollControllerTest {
         CreatePollRequest createRequest =
                 new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null);
 
-        String createResponseBody =
+        MvcResult createResult =
                 mockMvc.perform(
                                 post("/api/polls")
                                         .contentType("application/json")
                                         .content(objectMapper.writeValueAsString(createRequest)))
                         .andExpect(status().isOk())
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString();
+                        .andReturn();
 
-        var createResponseJson = objectMapper.readTree(createResponseBody);
+        var createResponseJson =
+                objectMapper.readTree(createResult.getResponse().getContentAsString());
         String code = createResponseJson.get("code").asText();
-        String adminToken = createResponseJson.get("adminToken").asText();
         long optionId = createResponseJson.get("options").get(0).get("id").asLong();
+        Cookie creatorCookie = createResult.getResponse().getCookie("creator_token");
 
-        mockMvc.perform(post("/api/polls/" + code + "/close").header("X-Admin-Token", adminToken))
+        mockMvc.perform(post("/api/polls/" + code + "/close").cookie(creatorCookie))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(
                         post("/api/polls/" + code + "/votes")
-                                .header("X-Voter-Token", "voter-1")
                                 .contentType("application/json")
                                 .content("{\"optionId\": " + optionId + "}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void 같은_생성자_쿠키로_두번째_투표를_만들면_거부된다() throws Exception {
+        CreatePollRequest firstRequest =
+                new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null);
+
+        MvcResult firstResult =
+                mockMvc.perform(
+                                post("/api/polls")
+                                        .contentType("application/json")
+                                        .content(objectMapper.writeValueAsString(firstRequest)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        Cookie creatorCookie = firstResult.getResponse().getCookie("creator_token");
+
+        CreatePollRequest secondRequest =
+                new CreatePollRequest("저녁 뭐 먹지?", List.of("한식", "중식"), null);
+
+        mockMvc.perform(
+                        post("/api/polls")
+                                .cookie(creatorCookie)
+                                .contentType("application/json")
+                                .content(objectMapper.writeValueAsString(secondRequest)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void 투표를_삭제하면_같은_쿠키로_다시_만들_수_있다() throws Exception {
+        CreatePollRequest createRequest =
+                new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null);
+
+        MvcResult createResult =
+                mockMvc.perform(
+                                post("/api/polls")
+                                        .contentType("application/json")
+                                        .content(objectMapper.writeValueAsString(createRequest)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        String code =
+                objectMapper
+                        .readTree(createResult.getResponse().getContentAsString())
+                        .get("code")
+                        .asText();
+        Cookie creatorCookie = createResult.getResponse().getCookie("creator_token");
+
+        mockMvc.perform(delete("/api/polls/" + code).cookie(creatorCookie))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/polls/" + code)).andExpect(status().isNotFound());
+
+        CreatePollRequest secondRequest =
+                new CreatePollRequest("저녁 뭐 먹지?", List.of("한식", "중식"), null);
+
+        mockMvc.perform(
+                        post("/api/polls")
+                                .cookie(creatorCookie)
+                                .contentType("application/json")
+                                .content(objectMapper.writeValueAsString(secondRequest)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 생성자_쿠키로_내_투표_목록을_조회할_수_있다() throws Exception {
+        CreatePollRequest createRequest =
+                new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null);
+
+        MvcResult createResult =
+                mockMvc.perform(
+                                post("/api/polls")
+                                        .contentType("application/json")
+                                        .content(objectMapper.writeValueAsString(createRequest)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        Cookie creatorCookie = createResult.getResponse().getCookie("creator_token");
+
+        mockMvc.perform(get("/api/polls/mine").cookie(creatorCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        mockMvc.perform(get("/api/polls/mine")).andExpect(jsonPath("$", hasSize(0)));
     }
 }

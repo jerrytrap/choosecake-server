@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Getter
@@ -25,10 +27,12 @@ public class Vote {
 
     @ManyToOne
     @JoinColumn(name = "poll_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Poll poll;
 
     @ManyToOne
     @JoinColumn(name = "poll_option_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private PollOption option;
 
     @Column(name = "voter_token", nullable = false)

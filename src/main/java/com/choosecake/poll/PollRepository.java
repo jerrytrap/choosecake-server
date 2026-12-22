@@ -9,4 +9,9 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
     Optional<Poll> findByCode(String code);
 
     boolean existsByCode(String code);
+
+    boolean existsByAdminToken(String adminToken);
+
+    @EntityGraph(attributePaths = "options")
+    Optional<Poll> findByAdminToken(String adminToken);
 }

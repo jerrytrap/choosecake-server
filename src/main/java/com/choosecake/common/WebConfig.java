@@ -26,6 +26,7 @@ public class WebConfig implements WebMvcConfigurer {
 
         registry.addMapping("/api/**")
                 .allowedOrigins(origins.toArray(new String[0]))
-                .allowedMethods("GET", "POST");
+                .allowedMethods("GET", "POST", "DELETE")
+                .allowCredentials(true);
     }
 }
