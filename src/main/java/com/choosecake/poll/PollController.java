@@ -1,6 +1,7 @@
 package com.choosecake.poll;
 
 import com.choosecake.poll.dto.CreatePollRequest;
+import com.choosecake.poll.dto.PollCreateResponse;
 import com.choosecake.poll.dto.PollResponse;
 import com.choosecake.poll.dto.PollResultResponse;
 import com.choosecake.poll.dto.VoteRequest;
@@ -22,9 +23,10 @@ public class PollController {
     private final PollService pollService;
 
     @PostMapping
-    public ResponseEntity<PollResponse> createPoll(@Valid @RequestBody CreatePollRequest request) {
+    public ResponseEntity<PollCreateResponse> createPoll(
+            @Valid @RequestBody CreatePollRequest request) {
         Poll poll = pollService.createPoll(request);
-        return ResponseEntity.ok(PollResponse.from(poll));
+        return ResponseEntity.ok(PollCreateResponse.from(poll));
     }
 
     @GetMapping("/{code}")
@@ -38,6 +40,13 @@ public class PollController {
             @Valid @RequestBody VoteRequest request,
             @RequestHeader("X-Voter-Token") String voterToken) {
         pollService.vote(code, request.optionId(), voterToken);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{code}/close")
+    public ResponseEntity<Void> close(
+            @PathVariable String code, @RequestHeader("X-Admin-Token") String adminToken) {
+        pollService.close(code, adminToken);
         return ResponseEntity.noContent().build();
     }
 

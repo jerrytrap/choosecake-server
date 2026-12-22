@@ -36,13 +36,32 @@ public class Poll {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    public Poll(String code, String title) {
+    @Column(nullable = false)
+    private String adminToken;
+
+    private LocalDateTime closeAt;
+
+    @Getter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private boolean closed;
+
+    public Poll(String code, String title, String adminToken, LocalDateTime closeAt) {
         this.code = code;
         this.title = title;
+        this.adminToken = adminToken;
+        this.closeAt = closeAt;
         this.createdAt = LocalDateTime.now();
     }
 
     public void addOption(String content, int sortOrder) {
         options.add(new PollOption(this, content, sortOrder));
+    }
+
+    public boolean isClosed() {
+        return closed || (closeAt != null && closeAt.isBefore(LocalDateTime.now()));
+    }
+
+    public void close() {
+        this.closed = true;
     }
 }

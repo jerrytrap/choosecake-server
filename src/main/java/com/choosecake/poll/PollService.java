@@ -10,6 +10,7 @@ import com.choosecake.poll.dto.PollResultResponse;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,12 @@ public class PollService {
 
     @Transactional
     public Poll createPoll(CreatePollRequest request) {
-        Poll poll = new Poll(generateUniqueCode(), request.title());
+        Poll poll =
+                new Poll(
+                        generateUniqueCode(),
+                        request.title(),
+                        UUID.randomUUID().toString(),
+                        request.closeAt());
         List<String> options = request.options();
 
         for (int i = 0; i < options.size(); i++) {
@@ -49,6 +55,10 @@ public class PollService {
 
         Poll poll = getPollByCode(code);
 
+        if (poll.isClosed()) {
+            throw new BusinessException(ErrorCode.POLL_ALREADY_CLOSED);
+        }
+
         if (voteRepository.existsByPollAndVoterToken(poll, voterToken)) {
             throw new BusinessException(ErrorCode.ALREADY_VOTED);
         }
@@ -60,6 +70,21 @@ public class PollService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.OPTION_NOT_IN_POLL));
 
         voteRepository.save(new Vote(poll, option, voterToken));
+    }
+
+    @Transactional
+    public void close(String code, String adminToken) {
+        Poll poll = getPollByCode(code);
+
+        if (!poll.getAdminToken().equals(adminToken)) {
+            throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
+        }
+
+        if (poll.isClosed()) {
+            throw new BusinessException(ErrorCode.POLL_ALREADY_CLOSED);
+        }
+
+        poll.close();
     }
 
     public PollResultResponse getResults(String code) {
@@ -78,7 +103,8 @@ public class PollService {
                                         voteCountByOptionId.getOrDefault(option.getId(), 0L)))
                         .toList();
 
-        return new PollResultResponse(poll.getCode(), poll.getTitle(), votes.size(), options);
+        return new PollResultResponse(
+                poll.getCode(), poll.getTitle(), votes.size(), options, poll.isClosed());
     }
 
     private String generateUniqueCode() {
