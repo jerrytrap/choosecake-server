@@ -8,9 +8,11 @@ import com.choosecake.poll.dto.CreatePollRequest;
 import com.choosecake.poll.dto.PollOptionResultResponse;
 import com.choosecake.poll.dto.PollResultResponse;
 import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,9 @@ public class PollService {
 
     private final PollRepository pollRepository;
     private final VoteRepository voteRepository;
+
+    @Value("${app.poll.retention-days:7}")
+    private int retentionDays;
 
     @Transactional
     public Poll createPoll(CreatePollRequest request, String creatorToken) {
@@ -99,6 +104,12 @@ public class PollService {
 
     public List<Poll> getPollsByCreatorToken(String creatorToken) {
         return pollRepository.findByAdminToken(creatorToken).map(List::of).orElseGet(List::of);
+    }
+
+    @Transactional
+    public int deleteExpiredPolls() {
+        LocalDateTime threshold = LocalDateTime.now().minusDays(retentionDays);
+        return pollRepository.deleteByCreatedAtBefore(threshold);
     }
 
     public PollResultResponse getResults(String code) {
