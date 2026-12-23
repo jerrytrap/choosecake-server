@@ -1,7 +1,9 @@
 package com.choosecake.common;
 
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -12,8 +14,9 @@ import org.springframework.web.client.RestClientException;
 public class TurnstileVerifier {
     private static final String VERIFY_URL =
             "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+    private static final Duration TIMEOUT = Duration.ofSeconds(3);
 
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient = buildRestClient();
 
     @Value("${app.turnstile.secret-key:}")
     private String secretKey;
@@ -40,6 +43,13 @@ public class TurnstileVerifier {
         } catch (RestClientException e) {
             return false;
         }
+    }
+
+    private static RestClient buildRestClient() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout((int) TIMEOUT.toMillis());
+        factory.setReadTimeout((int) TIMEOUT.toMillis());
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     private record TurnstileResponse(boolean success) {}
