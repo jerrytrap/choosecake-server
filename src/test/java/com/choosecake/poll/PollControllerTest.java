@@ -74,6 +74,33 @@ class PollControllerTest {
     }
 
     @Test
+    void 질문이_25자를_초과하면_생성이_거부된다() throws Exception {
+        CreatePollRequest createRequest =
+                new CreatePollRequest("가".repeat(26), List.of("한식", "중식"), null, "test-token");
+
+        mockMvc.perform(
+                        post("/api/polls")
+                                .contentType("application/json")
+                                .content(objectMapper.writeValueAsString(createRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    void 선택지_텍스트가_40자를_초과하면_생성이_거부된다() throws Exception {
+        CreatePollRequest createRequest =
+                new CreatePollRequest(
+                        "점심 뭐 먹지?", List.of("가".repeat(41), "중식"), null, "test-token");
+
+        mockMvc.perform(
+                        post("/api/polls")
+                                .contentType("application/json")
+                                .content(objectMapper.writeValueAsString(createRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
     void turnstile_검증에_실패하면_생성이_거부된다() throws Exception {
         when(turnstileVerifier.verify(eq("bad-token"))).thenReturn(false);
 
