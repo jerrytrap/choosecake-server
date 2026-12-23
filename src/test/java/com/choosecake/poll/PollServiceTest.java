@@ -168,6 +168,29 @@ class PollServiceTest {
     }
 
     @Test
+    void 생성자_토큰이_일치하면_poll을_가져온다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        Poll found = pollService.getPollForCreator(poll.getCode(), "creator-1");
+
+        assertThat(found.getCode()).isEqualTo(poll.getCode());
+    }
+
+    @Test
+    void 생성자_토큰이_일치하지_않으면_예외가_발생한다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        assertThatThrownBy(() -> pollService.getPollForCreator(poll.getCode(), "wrong-token"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_ADMIN_TOKEN);
+    }
+
+    @Test
     void 생성자_토큰으로_내_투표를_조회할_수_있다() {
         Poll poll =
                 pollService.createPoll(

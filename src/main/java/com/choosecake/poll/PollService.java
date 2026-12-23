@@ -51,6 +51,12 @@ public class PollService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.POLL_NOT_FOUND));
     }
 
+    public Poll getPollForCreator(String code, String creatorToken) {
+        Poll poll = getPollByCode(code);
+        verifyOwnership(poll, creatorToken);
+        return poll;
+    }
+
     @Transactional
     public void vote(String code, Long optionId, String voterToken) {
         Poll poll = getPollByCode(code);
@@ -74,11 +80,7 @@ public class PollService {
 
     @Transactional
     public void close(String code, String adminToken) {
-        Poll poll = getPollByCode(code);
-
-        if (!poll.getAdminToken().equals(adminToken)) {
-            throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
-        }
+        Poll poll = getPollForCreator(code, adminToken);
 
         if (poll.isClosed()) {
             throw new BusinessException(ErrorCode.POLL_ALREADY_CLOSED);
@@ -89,11 +91,7 @@ public class PollService {
 
     @Transactional
     public void delete(String code, String creatorToken) {
-        Poll poll = getPollByCode(code);
-
-        if (!poll.getAdminToken().equals(creatorToken)) {
-            throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
-        }
+        Poll poll = getPollForCreator(code, creatorToken);
 
         pollRepository.delete(poll);
     }
@@ -120,6 +118,12 @@ public class PollService {
 
         return new PollResultResponse(
                 poll.getCode(), poll.getTitle(), votes.size(), options, poll.isClosed());
+    }
+
+    private void verifyOwnership(Poll poll, String creatorToken) {
+        if (!poll.getAdminToken().equals(creatorToken)) {
+            throw new BusinessException(ErrorCode.INVALID_ADMIN_TOKEN);
+        }
     }
 
     private String generateUniqueCode() {
