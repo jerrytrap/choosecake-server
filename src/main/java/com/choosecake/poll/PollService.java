@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PollService {
     private static final int CODE_LENGTH = 6;
+    private static final String CODE_CHARACTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PollRepository pollRepository;
@@ -140,7 +141,7 @@ public class PollService {
         StringBuilder sb = new StringBuilder(CODE_LENGTH);
 
         for (int i = 0; i < CODE_LENGTH; i++) {
-            sb.append(RANDOM.nextInt(10));
+            sb.append(CODE_CHARACTERS.charAt(RANDOM.nextInt(CODE_CHARACTERS.length())));
         }
 
         return sb.toString();
