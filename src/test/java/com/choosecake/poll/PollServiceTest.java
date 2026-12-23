@@ -30,6 +30,7 @@ class PollServiceTest {
                         "creator-1");
 
         assertThat(poll.getCode()).hasSize(6);
+        assertThat(poll.getCode()).matches("[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}");
         assertThat(poll.getOptions()).hasSize(3);
     }
 
