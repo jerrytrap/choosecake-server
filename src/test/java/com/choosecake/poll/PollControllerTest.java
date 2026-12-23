@@ -191,4 +191,41 @@ class PollControllerTest {
 
         mockMvc.perform(get("/api/polls/mine")).andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    void 생성자_쿠키_없이_결과_스트림에_접속하면_거부된다() throws Exception {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null), "creator-1");
+
+        mockMvc.perform(get("/api/polls/" + poll.getCode() + "/results/stream"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 생성자_쿠키로_결과_스트림에_접속하면_초기_스냅샷을_받는다() throws Exception {
+        CreatePollRequest createRequest =
+                new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null);
+
+        MvcResult createResult =
+                mockMvc.perform(
+                                post("/api/polls")
+                                        .contentType("application/json")
+                                        .content(objectMapper.writeValueAsString(createRequest)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+
+        String code =
+                objectMapper
+                        .readTree(createResult.getResponse().getContentAsString())
+                        .get("code")
+                        .asText();
+        Cookie creatorCookie = createResult.getResponse().getCookie("creator_token");
+
+        MvcResult streamResult =
+                mockMvc.perform(get("/api/polls/" + code + "/results/stream").cookie(creatorCookie))
+                        .andReturn();
+
+        assertThat(streamResult.getResponse().getContentAsString()).contains(code);
+    }
 }

@@ -6,12 +6,14 @@ import com.choosecake.poll.dto.PollResultResponse;
 import com.choosecake.poll.dto.VoteRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/polls")
@@ -32,6 +35,7 @@ public class PollController {
     private static final Duration COOKIE_MAX_AGE = Duration.ofDays(365);
 
     private final PollService pollService;
+    private final PollSseRegistry sseRegistry;
 
     @Value("${app.cookie.domain:}")
     private String cookieDomain;
@@ -100,6 +104,30 @@ public class PollController {
     @GetMapping("/{code}/results")
     public ResponseEntity<PollResultResponse> getResults(@PathVariable String code) {
         return ResponseEntity.ok(pollService.getResults(code));
+    }
+
+    @GetMapping("/{code}/results/stream")
+    public SseEmitter streamResults(
+            @PathVariable String code,
+            @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
+        pollService.getPollForCreator(code, creatorToken);
+
+        SseEmitter emitter = new SseEmitter(0L);
+        sseRegistry.add(code, emitter);
+        emitter.onCompletion(() -> sseRegistry.remove(code, emitter));
+        emitter.onTimeout(() -> sseRegistry.remove(code, emitter));
+        emitter.onError(e -> sseRegistry.remove(code, emitter));
+
+        try {
+            emitter.send(
+                    SseEmitter.event()
+                            .name("result")
+                            .data(pollService.getResults(code), MediaType.APPLICATION_JSON));
+        } catch (IOException e) {
+            emitter.completeWithError(e);
+        }
+
+        return emitter;
     }
 
     private String resolveToken(String cookieValue) {

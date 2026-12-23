@@ -14,3 +14,5 @@ app:
   cookie:
     domain: ${COOKIE_DOMAIN:}
     secure: true
+  sse:
+    broadcast-interval-ms: ${SSE_BROADCAST_INTERVAL_MS:1000}
