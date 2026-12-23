@@ -16,3 +16,5 @@ app:
     secure: true
   sse:
     broadcast-interval-ms: ${SSE_BROADCAST_INTERVAL_MS:1000}
+  turnstile:
+    secret-key: ${TURNSTILE_SECRET_KEY:}

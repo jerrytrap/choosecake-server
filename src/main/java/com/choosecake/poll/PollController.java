@@ -1,5 +1,8 @@
 package com.choosecake.poll;
 
+import com.choosecake.common.BusinessException;
+import com.choosecake.common.ErrorCode;
+import com.choosecake.common.TurnstileVerifier;
 import com.choosecake.poll.dto.CreatePollRequest;
 import com.choosecake.poll.dto.PollResponse;
 import com.choosecake.poll.dto.PollResultResponse;
@@ -36,6 +39,7 @@ public class PollController {
 
     private final PollService pollService;
     private final PollSseRegistry sseRegistry;
+    private final TurnstileVerifier turnstileVerifier;
 
     @Value("${app.cookie.domain:}")
     private String cookieDomain;
@@ -48,6 +52,10 @@ public class PollController {
             @Valid @RequestBody CreatePollRequest request,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorTokenCookie,
             HttpServletResponse response) {
+        if (!turnstileVerifier.verify(request.turnstileToken())) {
+            throw new BusinessException(ErrorCode.TURNSTILE_VERIFICATION_FAILED);
+        }
+
         String creatorToken = resolveToken(creatorTokenCookie);
         Poll poll = pollService.createPoll(request, creatorToken);
         setCookie(response, CREATOR_TOKEN_COOKIE, creatorToken);
