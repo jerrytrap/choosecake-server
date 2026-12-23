@@ -11,7 +11,8 @@ public enum ErrorCode {
     ALREADY_VOTED(HttpStatus.CONFLICT, "이미 투표에 참여했습니다."),
     POLL_ALREADY_CLOSED(HttpStatus.CONFLICT, "이미 마감된 투표입니다."),
     INVALID_ADMIN_TOKEN(HttpStatus.FORBIDDEN, "관리자 토큰이 올바르지 않습니다."),
-    ALREADY_HAS_ACTIVE_POLL(HttpStatus.CONFLICT, "이미 생성한 투표가 있습니다.");
+    ALREADY_HAS_ACTIVE_POLL(HttpStatus.CONFLICT, "이미 생성한 투표가 있습니다."),
+    TURNSTILE_VERIFICATION_FAILED(HttpStatus.BAD_REQUEST, "사람인지 확인하는 데 실패했습니다.");
 
     private final HttpStatus httpStatus;
     private final String message;
