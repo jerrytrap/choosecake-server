@@ -13,19 +13,23 @@ public class PollSseRegistry {
     private final Map<String, List<SseEmitter>> emittersByCode = new ConcurrentHashMap<>();
 
     public void add(String code, SseEmitter emitter) {
-        emittersByCode.computeIfAbsent(code, key -> new CopyOnWriteArrayList<>()).add(emitter);
+        emittersByCode.compute(
+                code,
+                (key, emitters) -> {
+                    List<SseEmitter> list =
+                            emitters != null ? emitters : new CopyOnWriteArrayList<>();
+                    list.add(emitter);
+                    return list;
+                });
     }
 
     public void remove(String code, SseEmitter emitter) {
-        List<SseEmitter> emitters = emittersByCode.get(code);
-        if (emitters == null) {
-            return;
-        }
-
-        emitters.remove(emitter);
-        if (emitters.isEmpty()) {
-            emittersByCode.remove(code);
-        }
+        emittersByCode.computeIfPresent(
+                code,
+                (key, emitters) -> {
+                    emitters.remove(emitter);
+                    return emitters.isEmpty() ? null : emitters;
+                });
     }
 
     public Set<String> activeCodes() {
