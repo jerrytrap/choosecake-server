@@ -101,6 +101,13 @@ class PollControllerTest {
     }
 
     @Test
+    void 형식에_맞지_않는_코드로_조회하면_400이_반환된다() throws Exception {
+        mockMvc.perform(get("/api/polls/abcdef"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
     void turnstile_검증에_실패하면_생성이_거부된다() throws Exception {
         when(turnstileVerifier.verify(eq("bad-token"))).thenReturn(false);
 

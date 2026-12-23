@@ -9,6 +9,7 @@ import com.choosecake.poll.dto.PollResultResponse;
 import com.choosecake.poll.dto.VoteRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
@@ -19,6 +20,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+@Validated
 @RestController
 @RequestMapping("/api/polls")
 @RequiredArgsConstructor
@@ -36,6 +39,8 @@ public class PollController {
     private static final String CREATOR_TOKEN_COOKIE = "creator_token";
     private static final String VOTER_TOKEN_COOKIE = "voter_token";
     private static final Duration COOKIE_MAX_AGE = Duration.ofDays(365);
+    private static final String CODE_PATTERN = "^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$";
+    private static final String CODE_PATTERN_MESSAGE = "투표 코드 형식이 올바르지 않습니다.";
 
     private final PollService pollService;
     private final PollSseRegistry sseRegistry;
@@ -77,13 +82,16 @@ public class PollController {
     }
 
     @GetMapping("/{code}")
-    public ResponseEntity<PollResponse> getPoll(@PathVariable String code) {
+    public ResponseEntity<PollResponse> getPoll(
+            @PathVariable @Pattern(regexp = CODE_PATTERN, message = CODE_PATTERN_MESSAGE)
+                    String code) {
         return ResponseEntity.ok(PollResponse.from(pollService.getPollByCode(code)));
     }
 
     @PostMapping("/{code}/votes")
     public ResponseEntity<Void> vote(
-            @PathVariable String code,
+            @PathVariable @Pattern(regexp = CODE_PATTERN, message = CODE_PATTERN_MESSAGE)
+                    String code,
             @Valid @RequestBody VoteRequest request,
             @CookieValue(name = VOTER_TOKEN_COOKIE, required = false) String voterTokenCookie,
             HttpServletResponse response) {
@@ -95,7 +103,8 @@ public class PollController {
 
     @PostMapping("/{code}/close")
     public ResponseEntity<Void> close(
-            @PathVariable String code,
+            @PathVariable @Pattern(regexp = CODE_PATTERN, message = CODE_PATTERN_MESSAGE)
+                    String code,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
         pollService.close(code, creatorToken);
         return ResponseEntity.noContent().build();
@@ -103,20 +112,24 @@ public class PollController {
 
     @DeleteMapping("/{code}")
     public ResponseEntity<Void> delete(
-            @PathVariable String code,
+            @PathVariable @Pattern(regexp = CODE_PATTERN, message = CODE_PATTERN_MESSAGE)
+                    String code,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
         pollService.delete(code, creatorToken);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{code}/results")
-    public ResponseEntity<PollResultResponse> getResults(@PathVariable String code) {
+    public ResponseEntity<PollResultResponse> getResults(
+            @PathVariable @Pattern(regexp = CODE_PATTERN, message = CODE_PATTERN_MESSAGE)
+                    String code) {
         return ResponseEntity.ok(pollService.getResults(code));
     }
 
     @GetMapping("/{code}/results/stream")
     public SseEmitter streamResults(
-            @PathVariable String code,
+            @PathVariable @Pattern(regexp = CODE_PATTERN, message = CODE_PATTERN_MESSAGE)
+                    String code,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
         pollService.getPollForCreator(code, creatorToken);
 
