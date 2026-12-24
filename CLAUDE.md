@@ -30,8 +30,8 @@
 - 한국어로 작성하고 `<내용>` 형식을 쓴다.
 - 제목은 50자 이내, 명사형으로 끝낸다.
 - 본문은 요약, 변경 내용만 작성한다.
-- 변경 내용에 맞는 라벨을 하나 단다. (라벨: chore, docs, feat, fix, refactor)
-- `dev`→`release` 배포용 PR은 content 라벨과 별도로 `release` 라벨도 추가한다.
+- 변경 내용에 맞는 라벨을 단다. (라벨: chore, docs, feat, fix, refactor) 애매하면 여러 개를 단다.
+- `dev`→`release` 배포용 PR은 content 라벨 없이 `release` 라벨만 단다.
 
 ## 브랜치
 - 영어로 작성하고 `<prefix>/<기능>` 형식을 쓴다.
