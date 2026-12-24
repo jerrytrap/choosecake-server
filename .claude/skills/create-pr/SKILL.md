@@ -14,7 +14,7 @@ allowed-tools: Read Grep Bash(git status *) Bash(git diff *) Bash(git log *)
 2. 현재 브랜치가 합쳐질 브랜치라면 새 브랜치를 만든다.
 3. `./gradlew test`를 실행한다. 실패하면 멈추고 원인을 알린다.
 4. 푸시하고 `gh pr create --base <합쳐질 브랜치>`로 PR을 만든다.
-   - 제목과 본문은 CLAUDE.md의 규칙을 따른다.
+   - 제목과 본문, 라벨은 CLAUDE.md의 규칙을 따른다.
 5. PR 번호를 넘겨 review-code 스킬을 실행한다. 단, 문서만 수정했다면 코드 리뷰는 진행하지 않는다.
    코멘트 등록(인라인)까지 그 스킬이 처리하므로 여기서 따로 남기지 않는다.
 6. PR 링크와 리뷰 요약을 알려주고 끝낸다. 코드는 수정하지 않는다.
