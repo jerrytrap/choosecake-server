@@ -15,6 +15,7 @@
 ## 코드 규칙
 - 코드는 Google Java Format(AOSP) 스타일로 작성, Spotless로 검사한다.
 - 각 도메인 패키지 안에는 해당 도메인의 Entity, Repository, Service, Controller를 함께 둔다. DTO는 도메인 패키지 하위 `dto/` 서브패키지에 둔다.
+- Entity/Repository/Service/Controller/DTO 외의 보조 기능(코드 생성, 쿠키 처리, SSE 전송, 스케줄 정리 등)은 역할 단위로 도메인 패키지 하위 서브패키지(예: `code/`, `cookie/`, `sse/`, `cleanup/`)로 분리한다.
 - DTO는 Java record로 작성, 요청 DTO에 jakarta.validation 어노테이션으로 검증한다.
 - 모든 비즈니스 예외는 ErrorCode enum + BusinessException 하나로 통일한다.
 
