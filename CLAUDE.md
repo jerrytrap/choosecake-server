@@ -15,15 +15,21 @@
 ## 코드 규칙
 - 코드는 Google Java Format(AOSP) 스타일로 작성, Spotless로 검사한다.
 - 각 도메인 패키지 안에는 해당 도메인의 Entity, Repository, Service, Controller를 함께 둔다. DTO는 도메인 패키지 하위 `dto/` 서브패키지에 둔다.
+- Entity/Repository/Service/Controller/DTO 외의 보조 기능(코드 생성, 쿠키 처리, SSE 전송, 스케줄 정리 등)은 역할 단위로 도메인 패키지 하위 서브패키지(예: `code/`, `cookie/`, `sse/`, `cleanup/`)로 분리한다.
 - DTO는 Java record로 작성, 요청 DTO에 jakarta.validation 어노테이션으로 검증한다.
 - 모든 비즈니스 예외는 ErrorCode enum + BusinessException 하나로 통일한다.
 
-## 커밋, PR
+## 커밋
 - 한국어로 작성하고 `<prefix>: <내용>` 형식을 쓴다.
 - prefix: feat, fix, refactor, test, docs, chore
 - 제목은 50자 이내, 명사형으로 끝낸다.
 - 한 커밋에는 한 가지 변경만 담는다.
 - 코드 리뷰 결과는 사용자가 수정을 요청하기 전까지 반영하지 않는다.
+
+## PR
+- 한국어로 작성하고 `<내용>` 형식을 쓴다.
+- 제목은 50자 이내, 명사형으로 끝낸다.
+- 본문은 요약, 변경 내용만 작성한다.
 
 ## 브랜치
 - 영어로 작성하고 `<prefix>/<기능>` 형식을 쓴다.

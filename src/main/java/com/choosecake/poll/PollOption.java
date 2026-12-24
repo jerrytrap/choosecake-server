@@ -10,6 +10,8 @@ import jakarta.persistence.ManyToOne;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Getter
@@ -21,6 +23,7 @@ public class PollOption {
 
     @ManyToOne
     @JoinColumn(name = "poll_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Poll poll;
 
     @Column(nullable = false)

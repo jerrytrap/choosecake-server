@@ -12,7 +12,8 @@ public enum ErrorCode {
     POLL_ALREADY_CLOSED(HttpStatus.CONFLICT, "이미 마감된 투표입니다."),
     INVALID_ADMIN_TOKEN(HttpStatus.FORBIDDEN, "관리자 토큰이 올바르지 않습니다."),
     ALREADY_HAS_ACTIVE_POLL(HttpStatus.CONFLICT, "이미 생성한 투표가 있습니다."),
-    TURNSTILE_VERIFICATION_FAILED(HttpStatus.BAD_REQUEST, "사람인지 확인하는 데 실패했습니다.");
+    TURNSTILE_VERIFICATION_FAILED(HttpStatus.BAD_REQUEST, "사람인지 확인하는 데 실패했습니다."),
+    CLOSE_AT_TOO_FAR(HttpStatus.BAD_REQUEST, "마감 시간은 최대 6시간 이내로 설정해야 합니다.");
 
     private final HttpStatus httpStatus;
     private final String message;

@@ -7,11 +7,13 @@ import com.choosecake.common.BusinessException;
 import com.choosecake.common.ErrorCode;
 import com.choosecake.poll.dto.CreatePollRequest;
 import com.choosecake.poll.dto.PollResultResponse;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -20,6 +22,7 @@ class PollServiceTest {
     @Autowired private PollService pollService;
     @Autowired private PollRepository pollRepository;
     @Autowired private VoteRepository voteRepository;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     @Test
     void 투표를_생성하면_6자리_코드와_선택지가_생성된다() {
@@ -32,6 +35,48 @@ class PollServiceTest {
         assertThat(poll.getCode()).hasSize(6);
         assertThat(poll.getCode()).matches("[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}");
         assertThat(poll.getOptions()).hasSize(3);
+    }
+
+    @Test
+    void 마감_시간을_지정하지_않으면_5분_뒤로_설정된다() {
+        LocalDateTime before = LocalDateTime.now();
+
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null, "test-token"),
+                        "creator-1");
+
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(poll.getCloseAt())
+                .isAfter(before.plusMinutes(5).minusSeconds(1))
+                .isBefore(after.plusMinutes(5).plusSeconds(1));
+    }
+
+    @Test
+    void 마감_시간이_6시간_이내면_그대로_설정된다() {
+        LocalDateTime closeAt = LocalDateTime.now().plusHours(3);
+
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest(
+                                "점심 뭐 먹지?", List.of("한식", "중식"), closeAt, "test-token"),
+                        "creator-1");
+
+        assertThat(poll.getCloseAt()).isEqualTo(closeAt);
+    }
+
+    @Test
+    void 마감_시간이_6시간을_초과하면_예외가_발생한다() {
+        LocalDateTime closeAt = LocalDateTime.now().plusHours(7);
+
+        assertThatThrownBy(() ->
+                        pollService.createPoll(
+                                new CreatePollRequest(
+                                        "점심 뭐 먹지?", List.of("한식", "중식"), closeAt, "test-token"),
+                                "creator-1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.CLOSE_AT_TOO_FAR);
     }
 
     @Test
@@ -223,6 +268,57 @@ class PollServiceTest {
         List<Poll> myPolls = pollService.getPollsByCreatorToken("no-poll-token");
 
         assertThat(myPolls).isEmpty();
+    }
+
+    @Test
+    void 보관기한이_지난_투표는_삭제된다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null, "test-token"),
+                        "creator-1");
+        backdateCreatedAt(poll.getCode(), LocalDateTime.now().minusDays(8));
+
+        int deletedCount = pollService.deleteExpiredPolls();
+
+        assertThat(deletedCount).isEqualTo(1);
+        assertThatThrownBy(() -> pollService.getPollByCode(poll.getCode()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.POLL_NOT_FOUND);
+    }
+
+    @Test
+    void 보관기한이_지나지_않은_투표는_삭제되지_않는다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null, "test-token"),
+                        "creator-1");
+        backdateCreatedAt(poll.getCode(), LocalDateTime.now().minusDays(6));
+
+        int deletedCount = pollService.deleteExpiredPolls();
+
+        assertThat(deletedCount).isEqualTo(0);
+        assertThat(pollService.getPollByCode(poll.getCode())).isNotNull();
+    }
+
+    @Test
+    void 보관기한이_지난_투표를_삭제하면_달려있던_투표기록도_같이_삭제된다() {
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null, "test-token"),
+                        "creator-1");
+        Long optionId = poll.getOptions().get(0).getId();
+        pollService.vote(poll.getCode(), optionId, "voter-1");
+        backdateCreatedAt(poll.getCode(), LocalDateTime.now().minusDays(8));
+
+        pollService.deleteExpiredPolls();
+        pollRepository.flush();
+
+        assertThat(voteRepository.findAll()).isEmpty();
+    }
+
+    private void backdateCreatedAt(String code, LocalDateTime createdAt) {
+        jdbcTemplate.update("UPDATE poll SET created_at = ? WHERE code = ?", createdAt, code);
     }
 
     @Test

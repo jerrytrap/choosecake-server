@@ -7,6 +7,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  task:
+    scheduling:
+      pool:
+        size: 2
 
 app:
   cors:
@@ -18,3 +22,6 @@ app:
     broadcast-interval-ms: ${SSE_BROADCAST_INTERVAL_MS:1000}
   turnstile:
     secret-key: ${TURNSTILE_SECRET_KEY:}
+  poll:
+    retention-days: ${POLL_RETENTION_DAYS:7}
+    cleanup-interval-ms: ${POLL_CLEANUP_INTERVAL_MS:86400000}
