@@ -23,6 +23,8 @@ public class PollService {
     private static final int CODE_LENGTH = 6;
     private static final String CODE_CHARACTERS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int DEFAULT_CLOSE_AT_MINUTES = 5;
+    private static final int MAX_CLOSE_AT_HOURS = 6;
 
     private final PollRepository pollRepository;
     private final VoteRepository voteRepository;
@@ -37,7 +39,11 @@ public class PollService {
         }
 
         Poll poll =
-                new Poll(generateUniqueCode(), request.title(), creatorToken, request.closeAt());
+                new Poll(
+                        generateUniqueCode(),
+                        request.title(),
+                        creatorToken,
+                        resolveCloseAt(request.closeAt()));
         List<String> options = request.options();
 
         for (int i = 0; i < options.size(); i++) {
@@ -130,6 +136,20 @@ public class PollService {
 
         return new PollResultResponse(
                 poll.getCode(), poll.getTitle(), votes.size(), options, poll.isClosed());
+    }
+
+    private LocalDateTime resolveCloseAt(LocalDateTime requestedCloseAt) {
+        LocalDateTime now = LocalDateTime.now();
+
+        if (requestedCloseAt == null) {
+            return now.plusMinutes(DEFAULT_CLOSE_AT_MINUTES);
+        }
+
+        if (requestedCloseAt.isAfter(now.plusHours(MAX_CLOSE_AT_HOURS))) {
+            throw new BusinessException(ErrorCode.CLOSE_AT_TOO_FAR);
+        }
+
+        return requestedCloseAt;
     }
 
     private void verifyOwnership(Poll poll, String creatorToken) {
