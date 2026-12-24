@@ -1,4 +1,4 @@
-package com.choosecake.poll;
+package com.choosecake.poll.cookie;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;

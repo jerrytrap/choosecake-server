@@ -4,6 +4,7 @@ import static java.util.stream.Collectors.*;
 
 import com.choosecake.common.BusinessException;
 import com.choosecake.common.ErrorCode;
+import com.choosecake.poll.code.PollCodeGenerator;
 import com.choosecake.poll.dto.CreatePollRequest;
 import com.choosecake.poll.dto.PollOptionResultResponse;
 import com.choosecake.poll.dto.PollResultResponse;

@@ -1,4 +1,4 @@
-package com.choosecake.poll;
+package com.choosecake.poll.code;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

@@ -1,8 +1,10 @@
-package com.choosecake.poll;
+package com.choosecake.poll.sse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.choosecake.poll.Poll;
+import com.choosecake.poll.PollService;
 import com.choosecake.poll.dto.CreatePollRequest;
 import java.util.List;
 import org.junit.jupiter.api.Test;

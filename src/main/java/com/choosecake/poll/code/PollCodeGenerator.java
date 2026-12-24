@@ -1,5 +1,6 @@
-package com.choosecake.poll;
+package com.choosecake.poll.code;
 
+import com.choosecake.poll.PollRepository;
 import java.security.SecureRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

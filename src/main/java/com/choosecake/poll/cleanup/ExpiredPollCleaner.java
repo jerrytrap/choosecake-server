@@ -1,5 +1,6 @@
-package com.choosecake.poll;
+package com.choosecake.poll.cleanup;
 
+import com.choosecake.poll.PollService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

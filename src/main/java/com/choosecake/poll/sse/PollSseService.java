@@ -1,6 +1,7 @@
-package com.choosecake.poll;
+package com.choosecake.poll.sse;
 
 import com.choosecake.common.BusinessException;
+import com.choosecake.poll.PollService;
 import com.choosecake.poll.dto.PollResultResponse;
 import java.io.IOException;
 import java.util.List;
