@@ -38,6 +38,48 @@ class PollServiceTest {
     }
 
     @Test
+    void 마감_시간을_지정하지_않으면_5분_뒤로_설정된다() {
+        LocalDateTime before = LocalDateTime.now();
+
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null, "test-token"),
+                        "creator-1");
+
+        LocalDateTime after = LocalDateTime.now();
+        assertThat(poll.getCloseAt())
+                .isAfter(before.plusMinutes(5).minusSeconds(1))
+                .isBefore(after.plusMinutes(5).plusSeconds(1));
+    }
+
+    @Test
+    void 마감_시간이_6시간_이내면_그대로_설정된다() {
+        LocalDateTime closeAt = LocalDateTime.now().plusHours(3);
+
+        Poll poll =
+                pollService.createPoll(
+                        new CreatePollRequest(
+                                "점심 뭐 먹지?", List.of("한식", "중식"), closeAt, "test-token"),
+                        "creator-1");
+
+        assertThat(poll.getCloseAt()).isEqualTo(closeAt);
+    }
+
+    @Test
+    void 마감_시간이_6시간을_초과하면_예외가_발생한다() {
+        LocalDateTime closeAt = LocalDateTime.now().plusHours(7);
+
+        assertThatThrownBy(() ->
+                        pollService.createPoll(
+                                new CreatePollRequest(
+                                        "점심 뭐 먹지?", List.of("한식", "중식"), closeAt, "test-token"),
+                                "creator-1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.CLOSE_AT_TOO_FAR);
+    }
+
+    @Test
     void 투표에_참여하면_결과에_반영된다() {
         Poll poll =
                 pollService.createPoll(
