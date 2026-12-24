@@ -13,10 +13,35 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @SpringBootTest
 @Transactional
-class PollResultBroadcasterTest {
+class PollSseServiceTest {
     @Autowired private PollService pollService;
-    @Autowired private PollSseRegistry registry;
-    @Autowired private PollResultBroadcaster broadcaster;
+    @Autowired private PollSseService sseService;
+
+    @Test
+    void 등록한_emitter를_코드로_조회할_수_있다() {
+        SseEmitter emitter = new SseEmitter();
+
+        sseService.add("123456", emitter);
+
+        assertThat(sseService.get("123456")).containsExactly(emitter);
+        assertThat(sseService.activeCodes()).contains("123456");
+    }
+
+    @Test
+    void emitter를_제거하면_목록에서_빠지고_빈_코드는_활성_목록에서도_사라진다() {
+        SseEmitter emitter = new SseEmitter();
+        sseService.add("123456", emitter);
+
+        sseService.remove("123456", emitter);
+
+        assertThat(sseService.get("123456")).isEmpty();
+        assertThat(sseService.activeCodes()).doesNotContain("123456");
+    }
+
+    @Test
+    void 등록되지_않은_코드는_빈_목록을_반환한다() {
+        assertThat(sseService.get("000000")).isEmpty();
+    }
 
     @Test
     void 활성_투표는_브로드캐스트해도_구독이_유지된다() {
@@ -25,11 +50,11 @@ class PollResultBroadcasterTest {
                         new CreatePollRequest("점심 뭐 먹지?", List.of("한식", "중식"), null, "test-token"),
                         "creator-1");
         SseEmitter emitter = new SseEmitter();
-        registry.add(poll.getCode(), emitter);
+        sseService.add(poll.getCode(), emitter);
 
-        broadcaster.broadcast();
+        sseService.broadcast();
 
-        assertThat(registry.get(poll.getCode())).contains(emitter);
+        assertThat(sseService.get(poll.getCode())).contains(emitter);
     }
 
     @Test
@@ -41,11 +66,11 @@ class PollResultBroadcasterTest {
         pollService.close(poll.getCode(), poll.getAdminToken());
 
         SseEmitter emitter = new SseEmitter();
-        registry.add(poll.getCode(), emitter);
+        sseService.add(poll.getCode(), emitter);
 
-        broadcaster.broadcast();
+        sseService.broadcast();
 
-        assertThat(registry.get(poll.getCode())).isEmpty();
+        assertThat(sseService.get(poll.getCode())).isEmpty();
         assertThatThrownBy(() -> emitter.send("after-broadcast"))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -60,11 +85,11 @@ class PollResultBroadcasterTest {
         pollService.delete(code, poll.getAdminToken());
 
         SseEmitter emitter = new SseEmitter();
-        registry.add(code, emitter);
+        sseService.add(code, emitter);
 
-        broadcaster.broadcast();
+        sseService.broadcast();
 
-        assertThat(registry.get(code)).isEmpty();
+        assertThat(sseService.get(code)).isEmpty();
         assertThatThrownBy(() -> emitter.send("after-broadcast"))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -80,11 +105,11 @@ class PollResultBroadcasterTest {
         deadEmitter.complete();
         SseEmitter aliveEmitter = new SseEmitter();
 
-        registry.add(poll.getCode(), deadEmitter);
-        registry.add(poll.getCode(), aliveEmitter);
+        sseService.add(poll.getCode(), deadEmitter);
+        sseService.add(poll.getCode(), aliveEmitter);
 
-        broadcaster.broadcast();
+        sseService.broadcast();
 
-        assertThat(registry.get(poll.getCode())).containsExactly(aliveEmitter);
+        assertThat(sseService.get(poll.getCode())).containsExactly(aliveEmitter);
     }
 }

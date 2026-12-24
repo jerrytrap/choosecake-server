@@ -9,10 +9,8 @@ import com.choosecake.poll.dto.PollResultResponse;
 import com.choosecake.poll.dto.VoteRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -31,7 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RequiredArgsConstructor
 public class PollController {
     private final PollService pollService;
-    private final PollSseRegistry sseRegistry;
+    private final PollSseService pollSseService;
     private final TurnstileVerifier turnstileVerifier;
     private final PollCookieManager pollCookieManager;
 
@@ -114,21 +112,6 @@ public class PollController {
                     String creatorToken) {
         pollService.getPollForCreator(code, creatorToken);
 
-        SseEmitter emitter = new SseEmitter(0L);
-        sseRegistry.add(code, emitter);
-        emitter.onCompletion(() -> sseRegistry.remove(code, emitter));
-        emitter.onTimeout(() -> sseRegistry.remove(code, emitter));
-        emitter.onError(e -> sseRegistry.remove(code, emitter));
-
-        try {
-            emitter.send(
-                    SseEmitter.event()
-                            .name("result")
-                            .data(pollService.getResults(code), MediaType.APPLICATION_JSON));
-        } catch (IOException e) {
-            emitter.completeWithError(e);
-        }
-
-        return emitter;
+        return pollSseService.register(code);
     }
 }
