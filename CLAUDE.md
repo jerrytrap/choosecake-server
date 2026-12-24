@@ -19,12 +19,17 @@
 - DTO는 Java record로 작성, 요청 DTO에 jakarta.validation 어노테이션으로 검증한다.
 - 모든 비즈니스 예외는 ErrorCode enum + BusinessException 하나로 통일한다.
 
-## 커밋, PR
+## 커밋
 - 한국어로 작성하고 `<prefix>: <내용>` 형식을 쓴다.
 - prefix: feat, fix, refactor, test, docs, chore
 - 제목은 50자 이내, 명사형으로 끝낸다.
 - 한 커밋에는 한 가지 변경만 담는다.
 - 코드 리뷰 결과는 사용자가 수정을 요청하기 전까지 반영하지 않는다.
+
+## PR
+- 한국어로 작성하고 `<내용>` 형식을 쓴다.
+- 제목은 50자 이내, 명사형으로 끝낸다.
+- 본문은 요약, 변경 내용만 작성한다.
 
 ## 브랜치
 - 영어로 작성하고 `<prefix>/<기능>` 형식을 쓴다.
