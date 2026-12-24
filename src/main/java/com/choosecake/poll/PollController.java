@@ -9,7 +9,6 @@ import com.choosecake.poll.dto.PollResultResponse;
 import com.choosecake.poll.dto.VoteRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Pattern;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
@@ -80,22 +79,13 @@ public class PollController {
     }
 
     @GetMapping("/{code}")
-    public ResponseEntity<PollResponse> getPoll(
-            @PathVariable
-                    @Pattern(
-                            regexp = PollCodeGenerator.PATTERN,
-                            message = PollCodeGenerator.PATTERN_MESSAGE)
-                    String code) {
+    public ResponseEntity<PollResponse> getPoll(@PathVariable @ValidPollCode String code) {
         return ResponseEntity.ok(PollResponse.from(pollService.getPollByCode(code)));
     }
 
     @PostMapping("/{code}/votes")
     public ResponseEntity<Void> vote(
-            @PathVariable
-                    @Pattern(
-                            regexp = PollCodeGenerator.PATTERN,
-                            message = PollCodeGenerator.PATTERN_MESSAGE)
-                    String code,
+            @PathVariable @ValidPollCode String code,
             @Valid @RequestBody VoteRequest request,
             @CookieValue(name = VOTER_TOKEN_COOKIE, required = false) String voterTokenCookie,
             HttpServletResponse response) {
@@ -107,11 +97,7 @@ public class PollController {
 
     @PostMapping("/{code}/close")
     public ResponseEntity<Void> close(
-            @PathVariable
-                    @Pattern(
-                            regexp = PollCodeGenerator.PATTERN,
-                            message = PollCodeGenerator.PATTERN_MESSAGE)
-                    String code,
+            @PathVariable @ValidPollCode String code,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
         pollService.close(code, creatorToken);
         return ResponseEntity.noContent().build();
@@ -119,33 +105,20 @@ public class PollController {
 
     @DeleteMapping("/{code}")
     public ResponseEntity<Void> delete(
-            @PathVariable
-                    @Pattern(
-                            regexp = PollCodeGenerator.PATTERN,
-                            message = PollCodeGenerator.PATTERN_MESSAGE)
-                    String code,
+            @PathVariable @ValidPollCode String code,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
         pollService.delete(code, creatorToken);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{code}/results")
-    public ResponseEntity<PollResultResponse> getResults(
-            @PathVariable
-                    @Pattern(
-                            regexp = PollCodeGenerator.PATTERN,
-                            message = PollCodeGenerator.PATTERN_MESSAGE)
-                    String code) {
+    public ResponseEntity<PollResultResponse> getResults(@PathVariable @ValidPollCode String code) {
         return ResponseEntity.ok(pollService.getResults(code));
     }
 
     @GetMapping("/{code}/results/stream")
     public SseEmitter streamResults(
-            @PathVariable
-                    @Pattern(
-                            regexp = PollCodeGenerator.PATTERN,
-                            message = PollCodeGenerator.PATTERN_MESSAGE)
-                    String code,
+            @PathVariable @ValidPollCode String code,
             @CookieValue(name = CREATOR_TOKEN_COOKIE, required = false) String creatorToken) {
         pollService.getPollForCreator(code, creatorToken);
 
